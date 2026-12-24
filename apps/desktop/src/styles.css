@@ -1,0 +1,117 @@
+@import "tailwindcss";
+
+/* R9 主题：shadcn 风格设计令牌（CSS 变量 → Tailwind 主题色），默认亮色，.<html>.dark 切暗色。 */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* 亮色 = 默认（<html> 上没有 dark class）。 */
+:root {
+  --background: #ffffff;
+  --foreground: #111827;
+
+  --card: #ffffff;
+  --card-foreground: #111827;
+
+  --muted: #f3f4f6;
+  --muted-foreground: #6b7280;
+
+  --border: #e5e7eb;
+
+  --primary: #0e7490;
+  --primary-foreground: #ffffff;
+
+  --accent: #ecfeff;
+  --accent-foreground: #0e7490;
+
+  --success: #047857;
+  --warning: #b45309;
+  --destructive: #b91c1c;
+
+  --chart-1: #0e7490;
+  --chart-2: #b91c1c;
+  --chart-grid: #e5e7eb;
+
+  /* 焦点环：复用主色，避免再引入一个独立色值。 */
+  --ring: var(--primary);
+
+  color-scheme: light;
+}
+
+/* 暗色 = <html class="dark">（由 ThemeToggle / index.html 内联脚本添加）。 */
+.dark {
+  --background: #0b1015;
+  --foreground: #e6edf3;
+
+  --card: #121a23;
+  --card-foreground: #e6edf3;
+
+  --muted: #1a2430;
+  --muted-foreground: #93a1b1;
+
+  --border: #233040;
+
+  --primary: #22d3ee;
+  --primary-foreground: #06222b;
+
+  --accent: #10303a;
+  --accent-foreground: #67e8f9;
+
+  --success: #34d399;
+  --warning: #fbbf24;
+  --destructive: #f87171;
+
+  --chart-1: #22d3ee;
+  --chart-2: #f87171;
+  --chart-grid: #233040;
+
+  color-scheme: dark;
+}
+
+/* 令牌 → Tailwind 主题色：让 bg-background / text-foreground / border-border / text-chart-1 等类可用。 */
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+
+  --color-border: var(--border);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-destructive: var(--destructive);
+
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-grid: var(--chart-grid);
+
+  --color-ring: var(--ring);
+}
+
+/* 整个布局依赖这条高度链，不要删。 */
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family:
+    "Segoe UI",
+    "PingFang SC",
+    "Microsoft YaHei",
+    system-ui,
+    -apple-system,
+    sans-serif;
+}

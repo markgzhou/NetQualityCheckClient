@@ -1,0 +1,25 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "noFallthroughCasesInSwitch": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "noEmit": true,
+    "types": ["vite/client"]
+  },
+  "include": ["src"],
+  // 自测脚本用 Node 的 --experimental-strip-types 直接跑（带 .ts 扩展名 + process/stdout），
+  // 不属于浏览器构建的一部分，所以不交给 tsc 检查它。
+  "exclude": ["src/services/judge.selftest.ts"],
+  "references": [{ "path": "./tsconfig.node.json" }]
+}

@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Network Quality Check</title>
+    <!-- 防闪白：首帧前应用已保存的暗色偏好（默认亮色则什么都不做）。必须同步、且在 body 之前。 -->
+    <script>
+      try {
+        if (localStorage.getItem("nqc.theme") === "dark") {
+          document.documentElement.classList.add("dark");
+        }
+      } catch (e) {}
+    </script>
+    <!-- 启动占位页样式（ui-spec v0.27 §8.3）：必须内联在这里、且在 JS 之前解析，
+         因为 styles.css 由 JS import 进来，比白屏结束还晚。 -->
+    <style>
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+      }
+
+      /* 底色设在 html 上：只设 body 时，body 还没画出来的那一帧仍会闪白。 */
+      html {
+        background-color: #ffffff;
+      }
+
+      html.dark {
+        background-color: #0b1015;
+      }
+
+      #boot-splash {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 14px;
+        background-color: #ffffff;
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei",
+          "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", Arial, sans-serif;
+      }
+
+      html.dark #boot-splash {
+        background-color: #0b1015;
+      }
+
+      #boot-splash .boot-splash__ring {
+        width: 28px;
+        height: 28px;
+        box-sizing: border-box;
+        border-radius: 50%;
+        border: 1.5px solid rgba(14, 116, 144, 0.2);
+        border-top-color: #0e7490;
+        animation: boot-splash-spin 1.2s linear infinite;
+      }
+
+      html.dark #boot-splash .boot-splash__ring {
+        border-color: rgba(34, 211, 238, 0.2);
+        border-top-color: #22d3ee;
+      }
+
+      #boot-splash .boot-splash__title {
+        margin: 0;
+        font-size: 20px;
+        font-weight: 600;
+        line-height: 1.4;
+        color: #111827;
+      }
+
+      #boot-splash .boot-splash__hint {
+        margin: 0;
+        font-size: 13px;
+        line-height: 1.5;
+        color: #6b7280;
+      }
+
+      html.dark #boot-splash .boot-splash__title {
+        color: #e6edf3;
+      }
+
+      html.dark #boot-splash .boot-splash__hint {
+        color: #93a1b1;
+      }
+
+      /* transition 写在 is-hidden 这一侧：加类之后才产生过渡，移除时是瞬时的。 */
+      #boot-splash.is-hidden {
+        opacity: 0;
+        transition: opacity 150ms ease-out;
+      }
+
+      @keyframes boot-splash-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <!-- 启动占位页（ui-spec v0.27 §8.3）：HTML 解析完即上屏，React 首帧后由 main.tsx 淡出移除。 -->
+    <div id="boot-splash" role="status" aria-live="polite">
+      <div class="boot-splash__ring" aria-hidden="true"></div>
+      <p class="boot-splash__title">网络质量监测</p>
+      <p class="boot-splash__hint">程序正在启动…</p>
+    </div>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

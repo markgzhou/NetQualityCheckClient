@@ -1,0 +1,20 @@
+# 参考输出：netprobe --format text（仿 Windows ping.exe）
+# 用途：M1-A 的 text 输出验收比对；字段与措辞以 docs/tech-spec.md 3.1 为准。
+# 命令：netprobe example.com（--count 默认 4，--size 默认 32，--timeout 默认 4000）
+
+Pinging example.com [93.184.216.34] with 32 bytes of data:
+Reply from 93.184.216.34: bytes=32 time=23ms TTL=54
+Reply from 93.184.216.34: bytes=32 time=25ms TTL=54
+Request timed out.
+Reply from 93.184.216.34: bytes=32 time=24ms TTL=54
+
+Ping statistics for example.com:
+    Packets: Sent = 4, Received = 3, Lost = 1 (25% loss),
+Approximate round trip times in milli-seconds:
+    Minimum = 23ms, Maximum = 25ms, Average = 24ms
+
+# 约定：
+# - 一行一个应答；超时固定输出 "Request timed out."
+# - 统计段固定标题与缩进；百分比用整数（25% loss）
+# - --format text 不输出 p95；p95 只出现在 --format ndjson 的 summary 事件里
+# - 解析失败等致命错误不进 stdout，走 stderr 单行 JSON + 退出码 1

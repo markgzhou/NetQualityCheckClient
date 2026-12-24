@@ -1,0 +1,165 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "ndjson.schema.json",
+  "title": "netprobe NDJSON 事件行",
+  "description": "Go Sidecar（core/netprobe）向 stdout 输出的单行事件契约，由 docs/tech-spec.md 3.4 派生。每行一个 JSON 对象，以 type 判别；MVP 实际产出 tick / summary / error，hop 保留定义但 MVP 不产出。字段名、类型与可空性变更必须先改 tech-spec 3.4 再改本文件，禁止实现侧自行增删字段。",
+  "oneOf": [
+    { "$ref": "#/$defs/tickEvent" },
+    { "$ref": "#/$defs/hopEvent" },
+    { "$ref": "#/$defs/runSummary" },
+    { "$ref": "#/$defs/probeError" }
+  ],
+  "$defs": {
+    "schemaVersion": {
+      "type": "integer",
+      "minimum": 1,
+      "default": 1,
+      "description": "契约版本，当前固定为 1；缺省视为 1。仅用于后续枚举扩展时的兼容判断，不参与业务逻辑。"
+    },
+    "epochMs": {
+      "type": "integer",
+      "minimum": 0,
+      "description": "Unix epoch 毫秒（UTC，number），SQLite 以 INTEGER 存储；不使用 RFC3339 字符串。"
+    },
+    "probeProtocol": {
+      "type": "string",
+      "enum": ["icmp", "tcp", "udp"],
+      "description": "探测协议；MVP 只产出 icmp，tcp / udp 为后续版本预留值。trace 的逐跳数据走 HopEvent，其 protocol 记录底层发包协议。"
+    },
+    "probeStatus": {
+      "type": "string",
+      "enum": ["ok", "timeout", "unreachable", "error"],
+      "description": "单次采样 / 单跳结果状态；枚举只允许扩展，不删改已有值。"
+    },
+    "runStatus": {
+      "type": "string",
+      "enum": ["completed", "cancelled", "aborted", "failed"],
+      "description": "run / 目标级权威终态，由 Rust 侧判定：到点正常结束 completed；用户提前停止 cancelled；应用退出或进程回收 aborted；错误收尾 failed。"
+    },
+    "tickEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "run_id", "timestamp", "target", "protocol", "status", "rtt_ms", "ttl"],
+      "properties": {
+        "type": { "const": "tick" },
+        "schema_version": { "$ref": "#/$defs/schemaVersion" },
+        "run_id": { "type": "string", "minLength": 1, "description": "Rust 在 start_run 生成并注入，Go 原样回带；单独调试运行时可由 Go 自动生成。" },
+        "timestamp": { "$ref": "#/$defs/epochMs" },
+        "target": { "type": "string", "minLength": 1, "description": "与 Go 收到的输入保持一致（URL / 域名 / IPv4）。" },
+        "protocol": { "$ref": "#/$defs/probeProtocol" },
+        "status": { "$ref": "#/$defs/probeStatus" },
+        "rtt_ms": { "type": ["number", "null"], "minimum": 0, "description": "毫秒；status 非 ok 时必须为 null，禁止用 0 填充。" },
+        "ttl": { "type": ["integer", "null"], "minimum": 0, "maximum": 255, "description": "仅 icmp 有意义；tcp / udp 普通探测恒为 null。" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "ok" } }, "required": ["status"] },
+          "then": { "properties": { "rtt_ms": { "type": "number" } } }
+        },
+        {
+          "if": { "properties": { "status": { "enum": ["timeout", "unreachable", "error"] } }, "required": ["status"] },
+          "then": { "properties": { "rtt_ms": { "type": "null" } } }
+        }
+      ]
+    },
+    "hopEvent": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "run_id", "timestamp", "target", "protocol", "hop", "ip", "status", "rtt_ms"],
+      "description": "路由逐跳明细。MVP 不产出，仅冻结定义以避免后续改 Schema（Trace 为后续版本）。",
+      "properties": {
+        "type": { "const": "hop" },
+        "schema_version": { "$ref": "#/$defs/schemaVersion" },
+        "run_id": { "type": "string", "minLength": 1 },
+        "timestamp": { "$ref": "#/$defs/epochMs" },
+        "target": { "type": "string", "minLength": 1 },
+        "protocol": { "$ref": "#/$defs/probeProtocol" },
+        "hop": { "type": "integer", "minimum": 1, "description": "跳序号，从 1 开始。" },
+        "ip": { "type": ["string", "null"], "description": "超时跳无响应 IP 时为 null。" },
+        "status": { "$ref": "#/$defs/probeStatus" },
+        "rtt_ms": { "type": ["number", "null"], "minimum": 0, "description": "超时跳为 null，禁止填 0。" },
+        "asn": { "type": ["string", "null"], "description": "预留字段：MVP 恒为 null（允许 Go 缺省该键）。" },
+        "geo": { "$ref": "#/$defs/geoInfo" }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "ok" } }, "required": ["status"] },
+          "then": { "properties": { "rtt_ms": { "type": "number" } } }
+        },
+        {
+          "if": { "properties": { "status": { "enum": ["timeout", "unreachable", "error"] } }, "required": ["status"] },
+          "then": { "properties": { "rtt_ms": { "type": "null" } } }
+        }
+      ]
+    },
+    "geoInfo": {
+      "type": ["object", "null"],
+      "description": "归属占位预留；MVP 恒为 null 或缺省，启用离线 / 在线富化前不冻结其子结构。"
+    },
+    "runSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "type", "run_id", "target", "protocol", "status",
+        "created_at", "started_at", "finished_at",
+        "min_ms", "avg_ms", "p95_ms", "loss_rate",
+        "samples_sent", "samples_recv", "error"
+      ],
+      "description": "一行 = 一个 (run_id, target)，SQLite 主键为复合键 (run_id, target)。Go 发 type:summary，Rust 补充 run 身份、时间戳与权威终态后落库。取消 / 中止时未开始或未完成的目标不落行。",
+      "properties": {
+        "type": { "const": "summary" },
+        "schema_version": { "$ref": "#/$defs/schemaVersion" },
+        "run_id": { "type": "string", "minLength": 1 },
+        "target": { "type": "string", "minLength": 1 },
+        "protocol": { "$ref": "#/$defs/probeProtocol" },
+        "status": { "$ref": "#/$defs/runStatus" },
+        "created_at": { "$ref": "#/$defs/epochMs" },
+        "started_at": { "type": ["integer", "null"], "minimum": 0, "description": "该目标首次采样时间；无采样为 null。" },
+        "finished_at": { "type": ["integer", "null"], "minimum": 0, "description": "汇总生成 / run 终态时间。" },
+        "min_ms": { "type": ["number", "null"], "minimum": 0, "description": "仅统计 status = ok 的样本。" },
+        "avg_ms": { "type": ["number", "null"], "minimum": 0, "description": "ok 样本的算术平均。" },
+        "p95_ms": { "type": ["number", "null"], "minimum": 0, "description": "ok 样本 RTT 的最近秩法（nearest-rank）第 95 百分位；ok 样本数为 0 时为 null。" },
+        "loss_rate": { "type": "number", "minimum": 0, "maximum": 1, "description": "0..1（0.125 = 12.5%），分母为 samples_sent；samples_sent = 0 时记 0。" },
+        "samples_sent": { "type": "integer", "minimum": 0, "description": "发包数（由 Go summary 提供）。" },
+        "samples_recv": { "type": "integer", "minimum": 0, "description": "收包数（由 Go summary 提供），应满足 samples_recv <= samples_sent。" },
+        "error": {
+          "oneOf": [
+            { "$ref": "#/$defs/probeError" },
+            { "type": "null" }
+          ],
+          "description": "status = failed 时填写，其余为 null。"
+        }
+      },
+      "allOf": [
+        {
+          "if": { "properties": { "status": { "const": "failed" } }, "required": ["status"] },
+          "then": { "properties": { "error": { "$ref": "#/$defs/probeError" } } }
+        },
+        {
+          "if": { "properties": { "status": { "enum": ["completed", "cancelled", "aborted"] } }, "required": ["status"] },
+          "then": { "properties": { "error": { "type": "null" } } }
+        }
+      ]
+    },
+    "probeError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "run_id", "timestamp", "target", "code", "message", "recoverable"],
+      "description": "标准化错误。运行期异步错误经 probe:error 事件发送；请求-响应型本地错误由 Tauri Command 直接以同一结构返回。code 取值限于 shared/protocol/error-codes.md。",
+      "properties": {
+        "type": { "const": "error" },
+        "schema_version": { "$ref": "#/$defs/schemaVersion" },
+        "run_id": { "type": ["string", "null"], "description": "Sidecar 启动前的错误允许为 null。" },
+        "timestamp": { "$ref": "#/$defs/epochMs" },
+        "target": { "type": ["string", "null"], "description": "与具体目标无关的全局错误为 null。" },
+        "code": {
+          "type": "string",
+          "minLength": 1,
+          "description": "稳定机器码，前端按 code 映射中文文案；不得内联文案。"
+        },
+        "message": { "type": "string", "description": "技术细节，仅用于日志与“详情”，不作为正式 UI 文案契约。" },
+        "recoverable": { "type": "boolean", "description": "是否可恢复；取值由 error-codes.md 固定，不由实现自由决定。" }
+      }
+    }
+  }
+}

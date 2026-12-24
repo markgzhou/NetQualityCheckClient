@@ -1,0 +1,1 @@
+{"type":"error","schema_version":1,"run_id":null,"timestamp":1797645600500,"target":null,"code":"SIDECAR_SPAWN_FAILED","message":"failed to spawn netprobe-x86_64-pc-windows-msvc.exe: The system cannot find the file specified. (os error 2)","recoverable":false}

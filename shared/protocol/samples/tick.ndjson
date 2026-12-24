@@ -1,0 +1,3 @@
+{"type":"tick","schema_version":1,"run_id":"3f2b1f7e-9c4d-4a86-9b1e-0d5c7a2f4b31","timestamp":1797645600000,"target":"example.com","protocol":"icmp","status":"ok","rtt_ms":23.41,"ttl":54}
+{"type":"tick","schema_version":1,"run_id":"3f2b1f7e-9c4d-4a86-9b1e-0d5c7a2f4b31","timestamp":1797645601000,"target":"example.com","protocol":"icmp","status":"ok","rtt_ms":24.87,"ttl":54}
+{"type":"tick","schema_version":1,"run_id":"3f2b1f7e-9c4d-4a86-9b1e-0d5c7a2f4b31","timestamp":1797645602000,"target":"203.0.113.7","protocol":"icmp","status":"timeout","rtt_ms":null,"ttl":null}

@@ -1,0 +1,6 @@
+{
+  "identifier": "default",
+  "description": "M2-A 主窗口默认权限：仅 core 与 store（不启 shell / fs / dialog，sidecar 由 Rust 侧 Command::new 启动）",
+  "windows": ["main"],
+  "permissions": ["core:default", "store:default"]
+}
